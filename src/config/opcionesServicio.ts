@@ -19,4 +19,7 @@ export const OPCIONES_SERVICIO_POR_RUTA: Record<string, number> = {
   "/sucursales": 17,
   "/vendedores": 18,
   "/usuarios": 19,
+  "/portal-facturacion": 20,
+  "/portal-nc": 21,
+  "/portal-nd": 22,
 };

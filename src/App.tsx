@@ -27,6 +27,13 @@ import ListasPreciosPage from './pages/listasPreciosPage';
 import DocumentoSoportePage from './pages/DocumentoSoporte';
 import AlmacenesPage from './pages/AlmacenesPage';
 import DebitNotePage from './pages/debitNotePage';
+import { AuthService } from './services/AuthService';
+import { ILoginResponse } from './types/ILoginResponse';
+import PortalNotasCreditoPage from './pages/PortalNotasCreditoPage';
+import PortalFacturacionPage from './pages/PortalFacturacionPage';
+import PortalNotasDebitoPage from './pages/PortalNotasDebitoPage';
+import RecuperarPasswordPage from './pages/recuperarPasswordPage';
+import RestablecerPasswordPage from './pages/restablecerPasswordPage';
 
 function App() {
     const [isAuthenticated, setIsAuthenticated] = useState(() => getAuthenticatedSession() !== null);
@@ -36,21 +43,37 @@ function App() {
         const { cargarPermisosPorRol, limpiarPermisos } = usePermisos();
 
         const handleLogin = async (user: { usuario: string; password: string }) => {
-            if (user.usuario === "administrador" && user.password === "astil2025") {
-                const session = { usuario: user.usuario, idRol: 1 };
-                try {
-                    await cargarPermisosPorRol(session.idRol);
-                    localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
-                    setIsAuthenticated(true);
-                    navigate("/main-menu");
-                } catch (error) {
-                    localStorage.removeItem(AUTH_SESSION_KEY);
-                    limpiarPermisos();
-                    console.error("Error al cargar permisos durante el inicio de sesión:", error);
-                    toast.error("No se pudieron cargar los permisos del usuario");
+            try {
+                const response = await AuthService.login({
+                    username: user.usuario,
+                    password: user.password,
+                });
+
+                const usuarioAutenticado = response.usuario;
+                if (!usuarioAutenticado) {
+                    throw new Error(response.mensaje || "No se recibieron los datos del usuario.");
                 }
-            } else {
-                toast.error("Usuario o contraseña incorrectos", {
+
+                const idRol = usuarioAutenticado.idRolUsuario ?? 1;
+                const session = {
+                    ...usuarioAutenticado,
+                    usuario: usuarioAutenticado.nombreUsuario || user.usuario.trim(),
+                    idRol,
+                };
+
+                await cargarPermisosPorRol(idRol);
+                localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+                setIsAuthenticated(true);
+                navigate("/main-menu");
+            } catch (error) {
+                localStorage.removeItem(AUTH_SESSION_KEY);
+                limpiarPermisos();
+                const message =
+                    error instanceof Error && error.message
+                        ? error.message
+                        : "Usuario o contraseña incorrectos";
+                console.error("Error al iniciar sesión:", error);
+                toast.error(message, {
                     position: "bottom-center",
                 });
             }
@@ -75,6 +98,8 @@ function App() {
                 <Route path="/main-menu" element={
                     isAuthenticated ? withLayout(<MainMenuPage />) : <Navigate to="/login" />
                 } />
+                <Route path="/recuperar-password" element={<RecuperarPasswordPage />} />
+                <Route path="/restablecer-password" element={<RestablecerPasswordPage />} />
                 <Route path="/items" element={
                     isAuthenticated ? withLayout(<ItemsPage />) : <Navigate to="/login" />
                 } />
@@ -188,6 +213,24 @@ function App() {
                         ) : (
                             <LoginPage onLogin={handleLogin} />
                         )
+                    }
+                />
+                <Route
+                    path="/portal-facturacion"
+                    element={
+                        isAuthenticated ? withLayout(<PortalFacturacionPage />) : <Navigate to="/login" />
+                    }
+                />
+                <Route
+                    path="/portal-nc"
+                    element={
+                        isAuthenticated ? withLayout(<PortalNotasCreditoPage />) : <Navigate to="/login" />
+                    }
+                />
+                <Route
+                    path="/portal-nd"
+                    element={
+                        isAuthenticated ? withLayout(<PortalNotasDebitoPage />) : <Navigate to="/login" />
                     }
                 />
             </Routes>
