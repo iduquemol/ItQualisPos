@@ -83,78 +83,80 @@ const emptyVentaTercero: IVentaTercero = {
     emailTercero: null,
 };
 
-const buildVentaDetalle = (product: IProducto, quantity: number = 1, registroVenta: number = 1): IVentaDetalle => {
-    const precioUnitario = Number(product.precioUnitario ?? 0);
-    const porcentajeIva = Number(product.porcentajeIva ?? 0);
-    const porcentajeImpoConsumo = Number(product.porcentajeImpoConsumo ?? 0);
-    const porcentajeReteIva = Number(product.porcentajeReteIva ?? 0);
-    const porcentajeReteRenta = Number(product.porcentajeReteRenta ?? 0);
-    const porcentajeReteIca = Number(product.porcentajeReteIca ?? 0);
-    const porcentajeDescuento = Number(product.porcentajeMaxDescuento ?? 0);
-    const cantidadVenta = Number(quantity ?? 1);
-    const baseIvaVentaCalculada = parseFloat((precioUnitario - (porcentajeDescuento / 100)).toFixed(2));
-    const ivaVentaCalculada = parseFloat((baseIvaVentaCalculada * (porcentajeIva / 100)).toFixed(2));
-    const impoConsumoVenta = parseFloat((precioUnitario * (porcentajeImpoConsumo / 100)).toFixed(2));
-    const reteIvaVenta = parseFloat((ivaVentaCalculada * (porcentajeReteIva / 100)).toFixed(2));
-    const reteRentaVenta = parseFloat((baseIvaVentaCalculada * (porcentajeReteRenta / 100)).toFixed(2));
-    const reteIcaVenta = parseFloat(((baseIvaVentaCalculada * (porcentajeReteIca / 100)) / 1000).toFixed(2));
+const recalculateVentaDetalle = (
+    item: IVentaDetalle,
+    changes: Partial<IVentaDetalle> = {}
+): IVentaDetalle => {
+    const updatedItem = { ...item, ...changes };
+    const cantidadVenta = Number(updatedItem.cantidadVenta ?? 0);
+    const precioUnitario = Number(updatedItem.precioUnitarioVenta ?? 0);
+    const subtotal = cantidadVenta * precioUnitario;
+    const porcentajeDescuento = Number(updatedItem.porcentajeDescuentoVenta ?? 0);
+    const descuentoSinRedondear = Object.prototype.hasOwnProperty.call(changes, 'descuentoVenta')
+        ? Number(updatedItem.descuentoVenta ?? 0)
+        : Object.prototype.hasOwnProperty.call(changes, 'porcentajeDescuentoVenta') || porcentajeDescuento > 0
+            ? subtotal * (porcentajeDescuento / 100)
+            : Number(updatedItem.descuentoVenta ?? 0);
+    const descuentoVenta = parseFloat(Math.min(Math.max(descuentoSinRedondear, 0), subtotal).toFixed(2));
+    const baseIvaVenta = parseFloat(Math.max(0, subtotal - descuentoVenta).toFixed(2));
+    const ivaVenta = parseFloat((baseIvaVenta * (Number(updatedItem.porcentajeIvaVenta ?? 0) / 100)).toFixed(2));
+    const impoConsumoVenta = parseFloat((subtotal * (Number(updatedItem.porcentajeImpoConsumo ?? 0) / 100)).toFixed(2));
 
     return {
+        ...updatedItem,
+        cantidadVenta,
+        baseIvaVenta,
+        ivaVenta,
+        descuentoVenta,
+        impoConsumoVenta,
+        reteIvaVenta: parseFloat((ivaVenta * (Number(updatedItem.porcentajeReteIva ?? 0) / 100)).toFixed(2)),
+        reteRentaVenta: parseFloat((baseIvaVenta * (Number(updatedItem.porcentajeReteRenta ?? 0) / 100)).toFixed(2)),
+        baseReteRenta: baseIvaVenta,
+        reteIcaVenta: parseFloat(((baseIvaVenta * (Number(updatedItem.porcentajeReteIca ?? 0) / 100)) / 1000).toFixed(2)),
+        totalVenta: parseFloat((baseIvaVenta + ivaVenta).toFixed(2)),
+    };
+};
+
+const buildVentaDetalle = (product: IProducto, quantity: number = 1, registroVenta: number = 1): IVentaDetalle => {
+    const precioUnitario = Number(product.precioUnitario ?? 0);
+
+    return recalculateVentaDetalle({
         idDetalleVenta: 0,
         idVenta: 0,
         registroVenta,
         idProducto: Number(product.idProducto ?? 0),
         codigoProducto: product.codigoProducto ?? '',
         nombreProducto: product.nombreProducto ?? '',
-        cantidadVenta,
+        cantidadVenta: Number(quantity ?? 1),
         cantidadNotaCredito: 0,
         indNotaCredito: false,
         precioUnitarioVenta: precioUnitario,
-        baseIvaVenta: baseIvaVentaCalculada,
-        porcentajeIvaVenta: porcentajeIva,
-        ivaVenta: ivaVentaCalculada,
+        baseIvaVenta: 0,
+        porcentajeIvaVenta: Number(product.porcentajeIva ?? 0),
+        ivaVenta: 0,
         porcentajeDescuentoVenta: 0,
         descuentoVenta: 0,
-        porcentajeImpoConsumo,
-        impoConsumoVenta,
-        porcentajeReteIva,
-        reteIvaVenta,
-        porcentajeReteRenta,
-        reteRentaVenta,
-        baseReteRenta: baseIvaVentaCalculada,
-        porcentajeReteIca,
-        reteIcaVenta,
+        porcentajeImpoConsumo: Number(product.porcentajeImpoConsumo ?? 0),
+        impoConsumoVenta: 0,
+        porcentajeReteIva: Number(product.porcentajeReteIva ?? 0),
+        reteIvaVenta: 0,
+        porcentajeReteRenta: Number(product.porcentajeReteRenta ?? 0),
+        reteRentaVenta: 0,
+        baseReteRenta: 0,
+        porcentajeReteIca: Number(product.porcentajeReteIca ?? 0),
+        reteIcaVenta: 0,
         totalVenta: 0,
         costoUnitarioVenta: 0,
         costoTotalVenta: 0,
         idTipoProducto: Number(product.idTipoProducto ?? 0),
         indicadorMuestra: false,
-    };
+    });
 };
 
 const buildVentaTercero = (values: Partial<IVentaTercero> = {}): IVentaTercero => ({
     ...emptyVentaTercero,
     ...values,
 });
-
-const recalculateVentaDetalle = (item: IVentaDetalle, quantity: number): IVentaDetalle => {
-    const precioUnitario = Number(item.precioUnitarioVenta ?? 0);
-    const porcentajeDescuento = Number(item.porcentajeDescuentoVenta ?? 0);
-    const baseIvaVenta = parseFloat((quantity * precioUnitario - porcentajeDescuento / 100).toFixed(2));
-    const ivaVenta = parseFloat((baseIvaVenta * (Number(item.porcentajeIvaVenta ?? 0) / 100)).toFixed(2));
-
-    return {
-        ...item,
-        cantidadVenta: quantity,
-        baseIvaVenta,
-        ivaVenta,
-        descuentoVenta: parseFloat((precioUnitario * quantity * (porcentajeDescuento / 100)).toFixed(2)),
-        reteIvaVenta: parseFloat((ivaVenta * (Number(item.porcentajeReteIva ?? 0) / 100)).toFixed(2)),
-        reteRentaVenta: parseFloat((baseIvaVenta * (Number(item.porcentajeReteRenta ?? 0) / 100)).toFixed(2)),
-        baseReteRenta: baseIvaVenta,
-        reteIcaVenta: parseFloat(((baseIvaVenta * (Number(item.porcentajeReteIca ?? 0) / 100)) / 1000).toFixed(2)),
-    };
-};
 
 const RetailPOS = () => {
     const navigate = useNavigate();
@@ -1067,7 +1069,7 @@ const RetailPOS = () => {
             if (existingItemIndex !== -1) {
                 const detalleActualizado = detalleVentaActual.map((item, index) =>
                     index === existingItemIndex
-                        ? recalculateVentaDetalle(item, Number(item.cantidadVenta ?? 0) + 1)
+                        ? recalculateVentaDetalle(item, { cantidadVenta: Number(item.cantidadVenta ?? 0) + 1 })
                         : item
                 );
                 return {
@@ -1091,7 +1093,9 @@ const RetailPOS = () => {
                 ...prev,
                 detalleVenta: (prev.detalleVenta ?? []).map(item =>
                     item.idProducto === id
-                        ? recalculateVentaDetalle(item, Math.max(0, Number(item.cantidadVenta ?? 0) + change))
+                        ? recalculateVentaDetalle(item, {
+                            cantidadVenta: Math.max(0, Number(item.cantidadVenta ?? 0) + change)
+                        })
                         : item
                 )
             };
@@ -1698,8 +1702,10 @@ const RetailPOS = () => {
                                                                     setFactura(prev => ({
                                                                         ...prev,
                                                                         detalleVenta: (prev.detalleVenta ?? []).map(detalleItem =>
-                                                                            detalleItem.registroVenta === item.registroVenta
-                                                                                ? { ...detalleItem, precioUnitarioVenta: parseFloat(e.target.value) || 0 }
+                                                                            detalleItem.idProducto === item.idProducto
+                                                                                ? recalculateVentaDetalle(detalleItem, {
+                                                                                    precioUnitarioVenta: parseFloat(e.target.value) || 0
+                                                                                })
                                                                                 : detalleItem
                                                                         )
                                                                     }));
@@ -1728,22 +1734,13 @@ const RetailPOS = () => {
                                                             value={item.porcentajeDescuentoVenta || ''}
                                                             disabled={facturaValidadaDian}
                                                             onChange={(e) => {
-                                                                const baseIvaVentaCalculada = parseFloat(((item.cantidadVenta ?? 0) * (item.precioUnitarioVenta ?? 0) - (parseFloat(e.target.value) || 0) / 100).toFixed(2));
-                                                                const ivaVentaCalculada = parseFloat((baseIvaVentaCalculada * ((item.porcentajeIvaVenta || 0) / 100)).toFixed(2));
-                                                                const valorDescuento = parseFloat((((item.precioUnitarioVenta ?? 0) * (item.cantidadVenta ?? 0)) * ((parseFloat(e.target.value) || 0) / 100)).toFixed(2));
                                                                 setFactura(prev => ({
                                                                     ...prev,
                                                                     detalleVenta: (prev.detalleVenta ?? []).map(detalleItem =>
                                                                         detalleItem.idProducto === item.idProducto
-                                                                            ? {
-                                                                                ...detalleItem,
-                                                                                porcentajeDescuentoVenta: parseFloat(e.target.value) || 0,
-                                                                                descuentoVenta: valorDescuento,
-                                                                                reteIvaVenta: parseFloat((ivaVentaCalculada * ((item.porcentajeReteIva || 0) / 100)).toFixed(2)),
-                                                                                reteRentaVenta: parseFloat((baseIvaVentaCalculada * ((item.porcentajeReteRenta || 0) / 100)).toFixed(2)),
-                                                                                baseReteRenta: baseIvaVentaCalculada,
-                                                                                reteIcaVenta: parseFloat(((baseIvaVentaCalculada * ((item.porcentajeReteIca || 0) / 100)) / 1000).toFixed(2)),
-                                                                            }
+                                                                            ? recalculateVentaDetalle(detalleItem, {
+                                                                                porcentajeDescuentoVenta: parseFloat(e.target.value) || 0
+                                                                            })
                                                                             : detalleItem
                                                                     )
                                                                 }));
@@ -1761,20 +1758,14 @@ const RetailPOS = () => {
                                                             value={item.descuentoVenta || ''}
                                                             disabled={facturaValidadaDian}
                                                             onChange={(e) => {
-                                                                const baseIvaVentaCalculada = parseFloat(((item.cantidadVenta ?? 0) * (item.precioUnitarioVenta ?? 0) - (item.porcentajeDescuentoVenta || 0) / 100).toFixed(2));
-                                                                const ivaVentaCalculada = parseFloat((baseIvaVentaCalculada * ((item.porcentajeIvaVenta || 0) / 100)).toFixed(2));
                                                                 setFactura(prev => ({
                                                                     ...prev,
                                                                     detalleVenta: (prev.detalleVenta ?? []).map(detalleItem =>
                                                                         detalleItem.idProducto === item.idProducto
-                                                                            ? {
-                                                                                ...detalleItem,
-                                                                                descuentoVenta: parseFloat(e.target.value) || 0,
-                                                                                reteIvaVenta: parseFloat((ivaVentaCalculada * ((item.porcentajeReteIva || 0) / 100)).toFixed(2)),
-                                                                                reteRentaVenta: parseFloat((baseIvaVentaCalculada * ((item.porcentajeReteRenta || 0) / 100)).toFixed(2)),
-                                                                                baseReteRenta: baseIvaVentaCalculada,
-                                                                                reteIcaVenta: parseFloat(((baseIvaVentaCalculada * ((item.porcentajeReteIca || 0) / 100)) / 1000).toFixed(2)),
-                                                                            }
+                                                                            ? recalculateVentaDetalle(detalleItem, {
+                                                                                porcentajeDescuentoVenta: 0,
+                                                                                descuentoVenta: parseFloat(e.target.value) || 0
+                                                                            })
                                                                             : detalleItem
                                                                     )
                                                                 }));
@@ -1793,10 +1784,9 @@ const RetailPOS = () => {
                                                                     ...prev,
                                                                     detalleVenta: (prev.detalleVenta ?? []).map(detalleItem =>
                                                                         detalleItem.idProducto === item.idProducto
-                                                                            ? {
-                                                                                ...detalleItem, porcentajeIvaVenta: parseFloat(e.target.value) || 0,
-                                                                                ivaVenta: (Number(detalleItem.precioUnitarioVenta ?? 0) * Number(detalleItem.cantidadVenta ?? 0)) * ((parseFloat(e.target.value) || 0) / 100)
-                                                                            }
+                                                                            ? recalculateVentaDetalle(detalleItem, {
+                                                                                porcentajeIvaVenta: parseFloat(e.target.value) || 0
+                                                                            })
                                                                             : detalleItem
                                                                     )
                                                                 }));
@@ -1813,16 +1803,6 @@ const RetailPOS = () => {
                                                             type="number"
                                                             className="w-24 h-8 border rounded px-2 text-sm text-center"
                                                             value={item.ivaVenta || ''}
-                                                            onChange={(e) => {
-                                                                setFactura(prev => ({
-                                                                    ...prev,
-                                                                    detalleVenta: (prev.detalleVenta ?? []).map(detalleItem =>
-                                                                        detalleItem.idProducto === item.idProducto
-                                                                            ? { ...detalleItem, ivaVenta: parseFloat(e.target.value) || 0 }
-                                                                            : detalleItem
-                                                                    )
-                                                                }));
-                                                            }}
                                                             placeholder="0"
                                                             disabled
                                                         />
@@ -1854,24 +1834,14 @@ const RetailPOS = () => {
                                                                 onChange={(e) => {
                                                                     const value = e.target.value;
                                                                     const newQuantity = value === '' ? 0 : parseFloat(value);
-                                                                    const baseIvaVentaCalculada = parseFloat((newQuantity * (item.precioUnitarioVenta ?? 0) - (item.porcentajeDescuentoVenta || 0) / 100).toFixed(2));
-                                                                    const ivaVentaCalculada = parseFloat((baseIvaVentaCalculada * ((item.porcentajeIvaVenta || 0) / 100)).toFixed(2));
                                                                     if (newQuantity >= 0) {
                                                                         setFactura(prev => ({
                                                                             ...prev,
                                                                             detalleVenta: (prev.detalleVenta ?? []).map(detalleItem =>
                                                                                 detalleItem.idProducto === item.idProducto
-                                                                                    ? {
-                                                                                        ...detalleItem,
-                                                                                        cantidadVenta: newQuantity,
-                                                                                        baseIvaVenta: baseIvaVentaCalculada,
-                                                                                        ivaVenta: ivaVentaCalculada,
-                                                                                        descuentoVenta: parseFloat(((Number(item.precioUnitarioVenta ?? 0) * newQuantity) * ((Number(item.porcentajeDescuentoVenta ?? 0)) / 100)).toFixed(2)),
-                                                                                        reteIvaVenta: parseFloat((ivaVentaCalculada * ((Number(item.porcentajeReteIva ?? 0)) / 100)).toFixed(2)),
-                                                                                        reteRentaVenta: parseFloat((baseIvaVentaCalculada * ((Number(item.porcentajeReteRenta ?? 0)) / 100)).toFixed(2)),
-                                                                                        baseReteRenta: baseIvaVentaCalculada,
-                                                                                        reteIcaVenta: parseFloat(((baseIvaVentaCalculada * ((Number(item.porcentajeReteIca ?? 0)) / 100)) / 1000).toFixed(2)),
-                                                                                    }
+                                                                                    ? recalculateVentaDetalle(detalleItem, {
+                                                                                        cantidadVenta: newQuantity
+                                                                                    })
                                                                                     : detalleItem
                                                                             )
                                                                         }));

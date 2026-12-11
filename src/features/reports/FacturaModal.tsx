@@ -15,33 +15,63 @@ import { VentaService } from '@/services/VentaService';
 interface FacturaModalProps {
   idVenta: number;
   idMetodoDian?: number;
+  documentType?: "invoice" | "creditNote" | "debitNote";
   facturaData?: any;
   triggerText?: string;
   triggerVariant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
   triggerClassName?: string;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
 const FacturaModal: React.FC<FacturaModalProps> = ({
   idVenta,
   idMetodoDian = 1,
+  documentType,
   facturaData,
   triggerText = "Ver Factura",
   triggerVariant = "default",
   triggerClassName = "h-10 px-4 flex items-center gap-2",
+  isOpen: externalIsOpen,
+  onClose,
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const resolvedDocumentType = documentType ?? (idMetodoDian === 3 ? "creditNote" : "invoice");
+  const documentTitle = {
+    invoice: "Factura Electrónica",
+    creditNote: "Nota Crédito",
+    debitNote: "Nota Débito",
+  }[resolvedDocumentType];
+  const filePrefix = {
+    invoice: "Factura",
+    creditNote: "NotaCredito",
+    debitNote: "NotaDebito",
+  }[resolvedDocumentType];
+
+  const isControlledExternally = externalIsOpen !== undefined;
+  const isModalOpen = isControlledExternally ? externalIsOpen : internalIsOpen;
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!isControlledExternally) {
+      setInternalIsOpen(nextOpen);
+    }
+    if (!nextOpen) {
+      onClose?.();
+    }
+  };
+
   // Cargar el PDF cuando se abre el modal
   useEffect(() => {
-    if (isOpen && !pdfUrl) {
+    if (isModalOpen && !pdfUrl) {
       loadPdf();
     }
-  }, [isOpen]);
+  }, [isModalOpen, idVenta, idMetodoDian]);
 
-  // Limpiar URL cuando se cierra el modal
+  // Limpiar URL cuando cambia o se desmonta
   useEffect(() => {
     return () => {
       if (pdfUrl) {
@@ -59,7 +89,7 @@ const FacturaModal: React.FC<FacturaModalProps> = ({
       setPdfUrl(url);
     } catch (err) {
       console.error('Error al cargar PDF:', err);
-      setError('Error al cargar la factura. Por favor intente nuevamente.');
+      setError(`Error al cargar la ${documentTitle.toLowerCase()}. Por favor intente nuevamente.`);
     } finally {
       setIsLoading(false);
     }
@@ -81,24 +111,26 @@ const FacturaModal: React.FC<FacturaModalProps> = ({
 
   const getFileName = () => {
     if (facturaData?.numeroVenta) {
-      return `Factura_${facturaData.numeroVenta}.pdf`;
+      return `${filePrefix}_${facturaData.numeroVenta}.pdf`;
     }
-    return `Factura_${idVenta}_${new Date().toISOString().split('T')[0]}.pdf`;
+    return `${filePrefix}_${idVenta}_${new Date().toISOString().split('T')[0]}.pdf`;
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant={triggerVariant} className={triggerClassName}>
-          <Printer size={16} />
-          {triggerText}
-        </Button>
-      </DialogTrigger>
+    <Dialog open={isModalOpen} onOpenChange={handleOpenChange}>
+      {!isControlledExternally && (
+        <DialogTrigger asChild>
+          <Button variant={triggerVariant} className={triggerClassName}>
+            <Printer size={16} />
+            {triggerText}
+          </Button>
+        </DialogTrigger>
+      )}
 
       <DialogContent className="max-w-6xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
-            <span>Factura Electrónica</span>
+            <span>{documentTitle}</span>
             <div className="flex items-center gap-2">
               {facturaData?.numeroVenta && (
                 <Badge variant="secondary">
@@ -123,7 +155,7 @@ const FacturaModal: React.FC<FacturaModalProps> = ({
           <DialogDescription>
             {facturaData?.clienteRazonSocial
               ? `Cliente: ${facturaData.clienteRazonSocial}`
-              : 'Vista previa de la factura electrónica'
+              : `Vista previa de ${documentTitle.toLowerCase()}`
             }
             {facturaData?.fechaHoraAutorizacion &&
               ` - Fecha: ${facturaData.fechaHoraAutorizacion}`
@@ -137,7 +169,7 @@ const FacturaModal: React.FC<FacturaModalProps> = ({
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
                 <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
-                <p className="text-sm text-gray-600">Cargando factura...</p>
+                <p className="text-sm text-gray-600">Cargando {documentTitle.toLowerCase()}...</p>
               </div>
             </div>
           ) : error ? (
@@ -153,7 +185,7 @@ const FacturaModal: React.FC<FacturaModalProps> = ({
             <iframe
               src={pdfUrl}
               className="w-full h-full"
-              title="Vista previa de factura"
+              title={`Vista previa de ${documentTitle.toLowerCase()}`}
             />
           ) : null}
         </div>
@@ -161,7 +193,7 @@ const FacturaModal: React.FC<FacturaModalProps> = ({
         {/* Footer con información adicional */}
         <div className="flex justify-between items-center pt-4 border-t text-sm text-gray-600">
           <div className="flex items-center gap-4">
-            {facturaData?.totalVenta && (
+            {facturaData?.totalVenta !== undefined && (
               <span className="font-semibold">
                 Total: {new Intl.NumberFormat('es-CO', {
                   style: 'currency',

@@ -36,6 +36,10 @@ export const API_CONFIG = {
         DOCUMENTO_LISTA: '/documentoslista',
         VENTA: '/venta',
         OBTENER_VENTA: '/obtener-venta',
+        OBTENER_XML: '/obtener-xml',
+        ENVIAR_CORREO: '/enviar-correo',
+        FACTURA_LISTA: '/portal/consulta-facturas',
+        FACTURA_PREFIJOS: '/portal/consulta-prefijos',
         TIPOS_PRODUCTO: '/tiposproducto',
         LISTAS_PRECIOS: '/listasprecios',
         PARAMETROS_VENTA_DEFAULT: '/parametrosVentaDefault',
@@ -83,6 +87,9 @@ export const API_CONFIG = {
         CONSULTAR_ACTIVIDADES_CIIU: '/consultar-actividades-ciiu',
         EMPRESAS_ACTIVIDADES_CIIU: '/empresas-actividades-ciiu',
         ROLES_OPCIONES_SERVICIO: '/roles-opciones-servicio',
+        LOGIN: '/login',
+        RECUPERAR_PASSWORD: '/recuperar-password',
+        RESTABLECER_PASSWORD: '/restablecer-password',
 
     },
     getUrl: (endpoint: string) => {

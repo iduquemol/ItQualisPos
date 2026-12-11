@@ -1344,7 +1344,8 @@ const MainDebitNote = () => {
                                             <FacturaModal
                                                 key={savedNotaDebitoId}
                                                 idVenta={savedNotaDebitoId}
-                                                idMetodoDian={3}
+                                                idMetodoDian={6}
+                                                documentType="debitNote"
                                                 triggerText="Ver Nota Débito"
                                                 triggerVariant="default"
                                             />

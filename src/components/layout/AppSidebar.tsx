@@ -14,8 +14,10 @@ import {
   GitBranch,
   BadgeDollarSign,
   UserCog,
+  Globe,
 } from "lucide-react"
 
+import AstilIcono from "@/assets/Astil_icono.svg"
 import { NavLink } from "react-router-dom"
 import { LogOut } from "lucide-react"
 import { OPCIONES_SERVICIO_POR_RUTA } from "@/config/opcionesServicio"
@@ -73,6 +75,15 @@ const menuGroups = [
       { label: "Usuarios", icon: UserCog, path: "/usuarios" },
     ],
   },
+  {
+    label: "Portal",
+    icon: Globe,
+    children: [
+      { label: "Facturas", icon: Receipt, path: "/portal-facturacion" },
+      { label: "Notas Crédito", icon: FileText, path: "/portal-nc" },
+      { label: "Notas Débito", icon: FileText, path: "/portal-nd" },
+    ],
+  },
 ]
 
 export default function AppSidebar({ onLogout }: { onLogout: () => void }) {
@@ -84,7 +95,11 @@ export default function AppSidebar({ onLogout }: { onLogout: () => void }) {
       <div className="flex h-16 items-center px-4">
         <div className="flex w-full items-center gap-2 rounded-md p-2">
           <div className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <span className="text-sm font-semibold">A</span>
+            <img
+              src={AstilIcono}
+              alt="Astil"
+              className="size-8 object-contain"
+            />
           </div>
           <h2 className="text-[18px] font-semibold leading-7">Astil</h2>
         </div>

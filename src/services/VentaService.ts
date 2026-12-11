@@ -32,30 +32,35 @@ export const VentaService = {
         }
     },
 
-    async printById(idventa: number): Promise<IPrintVenta | null> {
+    async printById(idventa: number, idMetodoDian?: number): Promise<IPrintVenta | null> {
         try {
+            const payload: { idventa: number; idMetodoDian?: number } = { idventa };
+            if (idMetodoDian !== undefined) {
+                payload.idMetodoDian = idMetodoDian;
+            }
+
             const response = await fetch(
                 API_CONFIG.getUrl(API_CONFIG.ENDPOINTS.PRINT_VENTA),
                 {
                     method: "POST",
                     headers: {
                         ...API_CONFIG.OPTIONS.headers,
-                        "Content-Type": "application/json"
+                        "Content-Type": "application/json",
                     },
-                    mode: 'cors',
-                    credentials: 'same-origin',
-                    body: JSON.stringify({ idventa: idventa })
+                    mode: "cors",
+                    credentials: "same-origin",
+                    body: JSON.stringify(payload),
                 }
             );
 
             if (!response.ok) {
-                throw new Error('Error al imprimir venta por ID');
+                throw new Error("Error al imprimir venta por ID");
             }
 
             const text = await response.text();
             return text && text.trim().length > 0 ? JSON.parse(text) : null;
         } catch (error) {
-            console.error('Error en VentaService.printById:', error);
+            console.error("Error en VentaService.printById:", error);
             throw error;
         }
     },
@@ -83,6 +88,60 @@ export const VentaService = {
             return blob;
         } catch (error) {
             console.error('Error en VentaService.previewPdf:', error);
+            throw error;
+        }
+    },
+
+    async obtenerXml(numDoc: string): Promise<Blob> {
+        try {
+            const response = await fetch(
+                API_CONFIG.getUrl(API_CONFIG.ENDPOINTS.OBTENER_XML),
+                {
+                    method: "POST",
+                    headers: {
+                        ...API_CONFIG.OPTIONS.headers,
+                        "Content-Type": "application/json"
+                    },
+                    mode: 'cors',
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ num_doc: numDoc })
+                }
+            );
+            //console.log(response.url);
+            if (!response.ok) {
+                throw new Error('Error al obtener XML de venta por ID');
+            }
+            const blob = await response.blob();
+            return blob;
+        } catch (error) {
+            console.error('Error en VentaService.obtenerXml:', error);
+            throw error;
+        }
+    },
+
+    async enviarCorreo(numDoc: string, idMetodoDian: number): Promise<string> {
+        try {
+            const response = await fetch(
+                API_CONFIG.getUrl(API_CONFIG.ENDPOINTS.ENVIAR_CORREO),
+                {
+                    method: "POST",
+                    headers: {
+                        ...API_CONFIG.OPTIONS.headers,
+                        "Content-Type": "application/json"
+                    },
+                    mode: 'cors',
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ num_doc: numDoc, idMetodoDian: idMetodoDian })
+                }
+            );
+            //console.log(response.url);
+            if (!response.ok) {
+                throw new Error('Error al enviar correo de venta por ID');
+            }
+            const text = await response.text();
+            return text;
+        } catch (error) {
+            console.error('Error en VentaService.enviarCorreo:', error);
             throw error;
         }
     },
@@ -143,7 +202,7 @@ export const VentaService = {
         try {
             const response = await fetch(
                 API_CONFIG.getUrl(API_CONFIG.ENDPOINTS.PARAMETROS_VENTA_DEFAULT),
-                { 
+                {
                     headers: API_CONFIG.OPTIONS.headers,
                     mode: 'cors',
                     credentials: 'same-origin'
